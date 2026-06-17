@@ -1,0 +1,51 @@
+import { NextResponse } from 'next/server';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET(request) {
+    const backendUrl = `${process.env.BACKEND_URL}/api/videos`;
+    
+    try {
+        const headers = new Headers();
+        const cookie = request.headers.get('cookie');
+        if (cookie) headers.set('cookie', cookie);
+        headers.set('host', new URL(process.env.BACKEND_URL).host);
+
+        const backendRes = await fetch(backendUrl, {
+            headers: headers,
+            credentials: 'include',
+            cache: 'no-store'
+        });
+
+        const data = await backendRes.json();
+        return NextResponse.json(data, { status: backendRes.status });
+    } catch (error) {
+        return NextResponse.json({ success: false, error: 'Video List Proxy failure' }, { status: 502 });
+    }
+}
+
+export async function POST(request) {
+    const backendUrl = `${process.env.BACKEND_URL}/api/videos`;
+    
+    try {
+        const formData = await request.formData();
+        const headers = new Headers();
+        const cookie = request.headers.get('cookie');
+        if (cookie) headers.set('cookie', cookie);
+        headers.set('host', new URL(process.env.BACKEND_URL).host);
+
+        // Forwarding the request to backend
+        const backendRes = await fetch(backendUrl, {
+            method: 'POST',
+            body: formData,
+            headers: headers,
+            credentials: 'include'
+        });
+
+        const data = await backendRes.json();
+        return NextResponse.json(data, { status: backendRes.status });
+    } catch (error) {
+        console.error('[FRONTEND UPLOAD PROXY ERROR]:', error);
+        return NextResponse.json({ success: false, error: 'Upload Proxy failure', detail: error.message }, { status: 502 });
+    }
+}
